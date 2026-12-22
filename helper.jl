@@ -43,42 +43,50 @@ end
 
 # lvl 2
 """ handles a nullable object & its count (number of occurences) """
-function handleNullObject( count :: Int64 ; defaultvalue :: Int64 = 1 ,  exceptionParameter = UnexpectedError)
-
-    count, _isNothing  = handleNullCount(count) #isNothing(count)
-    #correctAnswer = true
-
-    if _isNothing == false
-    println("count has a defined value ,setting count = 1 ...")
-    count = incrementCounter(count)
-
-    elseif _isNothing == true
-        println("count is Nothing,setting count = 1 ...")
-        # Handle null object: Set `object` to it default value `1`
-        count = 1
-        # transfomr flag `_isNothing` from `false` to `true`
-        _isNothing = false # always becomes false
-        #return count = 0
+# Helper: Accepts Int64 or Nothing and returns a concrete (Int64, Bool) tuple
+@inline function handleNullCount(count::Union{Int64, Nothing}, defaultvalue::Int64 = 1)::Tuple{Int64, Bool}
+    if isnothing(count)
+        return defaultvalue, true
     else
-        raise( exception( exceptionParameter) )
+        return count, false
     end
-    count,  _isNothing # remove unnecessary
 end
 
+@inline incrementCounter(count::Int64)::Int64 = count + 1
 
-function setCondition(_condition)
+function handleNullObject(
+    count::Union{Int64, Nothing}; 
+    defaultvalue::Int64 = 1, 
+    exceptionParameter::Exception = ErrorException("UnexpectedError")
+)::Tuple{Int64, Bool}
+    
+    val, _isNothing = handleNullCount(count, defaultvalue)
 
-    condition = _condition
-    correctAnswer = true
+    if !_isNothing
+        println("count has a defined value, incrementing count...")
+        val = incrementCounter(val)
+    elseif _isNothing
+        println("count is Nothing, setting count = $defaultvalue...")
+        val = defaultvalue
+        _isNothing = false # Reset flag once resolved to default
+    else
+        throw(exceptionParameter)
+    end
 
-    condition, correctAnswer
+    return val, _isNothing
 end
 
-function isSame( lowerBound :: Int64 , upperBound :: Int64 , _length :: Int64 )
+@inline function setCondition(_condition::Bool)::Tuple{Bool, Bool}
+    condition::Bool = _condition
+    correctAnswer::Bool = true
+    return condition, correctAnswer
+end
 
+# Type-stable replacement: Avoids returning `nothing` in the 3rd slot so the return type is always Tuple{Int64, Int64, Bool}
+@inline function isSame(lowerBound::Int64, upperBound::Int64, _length::Int64)::Tuple{Int64, Int64, Bool}
     if lowerBound == _length || upperBound == _length
-
-      return lowerBound, upperBound, nothing
+        return lowerBound, upperBound, true # `true` signals boundary reached / halt
     end
-    #TODO: include other conditions , if possible (I don't recommmend doing that for this one, in particular)
+    return lowerBound, upperBound, false
 end
+
