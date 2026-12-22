@@ -1122,36 +1122,83 @@ function checkCond2(a::Int64, m1::Int64, m2::Int64, b::Int64, _view::SubArray) #
 end
 
 c = 100
-function explore(a, m1, m2, b, _view::SubArray)
-
-    upper = nothing
-    lower = nothing
-    if isWhole == true  # only 1 middle m1
-        #compareTriad
-        upper = m1 - 1
-        lower = m1 + 1
-        #  effect(a, m1, view(_view, a:m1))
-        #  effect(m1, b, view(_view, m2:b))
-
-    else
-        #compareQuartet
-        isWhole == false  # twinMiddles: m1,m2
-        upper = m1 - 1
-        lower = m2 + 1
-
+@inline function next_middle(lo::Int64, hi::Int64)
+    # No unexplored items strictly between lo and hi
+    if hi - lo <= 1
+        return 0, 0, false, false
     end
 
-    # a != upper ?=
-    # effect(a, upper, view(_view, a:upper)) #: a #_view[a] #return #scalar
-    # b != lower ?=
-    # effect(lower, b, view(_view, lower:b)) #: b #_view[b] #return
+    # Interior open interval is (lo + 1):(hi - 1)
+    inner_lo::Int64 = lo + 1
+    inner_hi::Int64 = hi - 1
+    s::Int64 = inner_lo + inner_hi
 
-    a != upper ? effect(a , upper, view(_view, a:upper) ) : a ; println("Scalar Value = " , a)
-    b != lower ? effect(lower, b, view(_view, lower:b))   : b ; println("Scalar Value = " , b)
-
-    println("Scalar Value = ", c); #: #_view[b] #return
-
+    if iseven(s)
+        # Single distinct middle item in _view between lo and hi
+        mid::Int64 = s >> 1
+        return mid, mid, true, true
+    else
+        # Two distinct middle items in _view between lo and hi
+        mid1::Int64 = s >> 1
+        mid2::Int64 = mid1 + 1
+        return mid1, mid2, false, true
+    end
 end
+
+@inline function explore!(
+    a::Int64,
+    m1::Int64,
+    m2::Int64,
+    b::Int64,
+    isWhole::Bool,
+    _view::SubArray
+)
+    # 1. Execute comparator based on single vs. twin middle
+    if isWhole
+        compareTriad!(a, m1, b, _view)
+    else
+        compareQuartet!(a, m1, m2, b, _view)
+    end
+
+    # 2. LEFT SUB-INTERVAL: (a, m1)
+    l_m1, l_m2, l_single, l_valid = next_middle(a, m1)
+    if l_valid
+        # Recurse from outer bound `a` to the next middle(s)
+        left_start::Int64 = a
+        left_end::Int64   = l_single ? l_m1 : l_m2
+        if left_start < left_end
+            effect!(left_start, left_end, _view)
+        end
+    end
+
+    # 3. CENTER SUB-INTERVAL: (m1, m2) — only exists when twin middles are distinct
+    if !isWhole
+        c_m1, c_m2, c_single, c_valid = next_middle(m1, m2)
+        if c_valid
+            center_start::Int64 = c_m1
+            center_end::Int64   = c_single ? c_m1 : c_m2
+            if center_start <= center_end
+                effect!(center_start, center_end, _view)
+            end
+        end
+    end
+
+    # 4. RIGHT SUB-INTERVAL: (m2, b) (or (m1, b) when isWhole == true)
+    right_anchor::Int64 = isWhole ? m1 : m2
+    r_m1, r_m2, r_single, r_valid = next_middle(right_anchor, b)
+    if r_valid
+        # Recurse from the next middle(s) to the outer bound `b`
+        right_start::Int64 = r_m1
+        right_end::Int64   = b
+        if right_start < right_end
+            effect!(right_start, right_end, _view)
+        end
+    end
+
+    return nothing
+end
+
+
 
 # let ar1 be equal to (custom)
 # Part 2: define ar1 (to anything you'd like)
