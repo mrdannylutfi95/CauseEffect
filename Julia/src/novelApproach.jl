@@ -1,13 +1,9 @@
-#= to solve the old problem, Programmer may have
-to create another  problem & fix it ,
-Hence the solution of the original problem lies in the difference between them
 
-=#
 module novelApproach
 
 include("./Utils.jl")
-#import "Utils.jl"
-#using "Utils.jl"
+
+
 """a trivial way in which as we're getting closer
 
 ```input:
@@ -20,139 +16,41 @@ limit: the max length, of a possible to processing
 """
 _stack = []
 """ novel nonlinear progressive function """
-function trivialPartitionFunction(a=1::Int64, b=4::Int64; limit=4) #1 limit should be const
+function trivialPartitionFunction(a::Int64 = 1, b::Int64 = 4; limit::Int64 = 4)
+    stack = Tuple{Int64, Int64}[]
+    limit >= 5 && return stack  # Prevents infinite loop if limit >= 5
 
-    # _stack2=[]
-    #eqn f: f(a,b,n) =  b - (n * a)
-    lower = copy(a)
-    upper = copy(b)
+    lower = a
+    upper = b
     res = b
-    count = 1 #nothing
-
     i = 1
     lastres = 0
-    #for i in a:b
-    #loop presupposes that : res stays above lower: goal : res Decreases
-    # q1 is res
-    count= i
 
-    if res >= lower  && if limit < 5
-
-        nonLinearPart = count * lower # a * i
-        res = upper - nonLinearPart #1 # update res [process new value ] # possibility for a negative res ( count * lower)
-    elseif res <= 0 # negative: last iteration
-            #Then do nothing
-    #end
+    if res >= lower
+        nonLinearPart = i * lower
+        res = upper - nonLinearPart
     end
 
-    while res >= lower # 1
+    while res >= lower
+        nonLinearPart = i * lower
+        res = upper - nonLinearPart
 
-        if limit < 5 #geometric Criteria: if an Interval is less than the available engineered structure (i.e. 4 or 3) && count >0
-            count = i #copy(i)
-
-            nonLinearPart = count * lower # a * i
-            println("count: ", count, " upper = ", upper, " count * lower  = ", nonLinearPart, " ")# ok
-            #lastres
-
-            res = upper - nonLinearPart #1 # update res [process new value ] # possibility for a negative res ( count * lower)
-            #TODO:use upper Values
-            if res >= lower  # 0 # if res is im an acceptable ramge # res is acceptable # questionable  condition: # <= upper(b) # reason: function of it  # as res increase, ensure we's still below upper
-                println("count: ", count, " count * lower ", count * lower, " res = ", res)
-                #push!(point, _stack)
-                push!(_stack, (count, res))
-                upper = res #load value for next iteration cycle
-                lastres = res
-                i += 1
-                #TODO: possibility to apply other conditions
-
-
-            elseif res <= 0 # entering last iteration
-                # elseif upper <= count automatically
-                println("entered special case ", "count ", count)
-                #res = i # give res
-                #at this point we're done, consider finalizing
-                #   if upper > 1 # if you af = i.e. >= does this increase the uncertainty?
-                # count = upper - 1
-                #break
-                #elseif upper == 1 # last value
-                #    count = 0
-                #  else
-                #println("upper is negative ", upper)
-                #  end
-                #what if lastres == lower
-                if lastres != lower # if  lower wasn't added (here: always 1), add it please
-                    push!(_stack, (count, lower))
-                end
-                break #breaks out of loop
+        if res >= lower
+            push!(stack, (i, res))
+            upper = res
+            lastres = res
+            i += 1
+        elseif res <= 0
+            if lastres != lower
+                push!(stack, (i, lower))
             end
-
+            break
         end
-    end #while
-    println("congratz you're done!")
-    #lastpoint = abs(upper - (count * lower))  # =1
-    #if lastres != lower # if  lower wasn't added (here: always 1), add it please
-    #   push!(_stack, (count, lower))
-    #end
-    #return _stack2
-
     end
-end #ends with errors
 
-
-#----
-#from here
-
-"""Event-driven function: for a given bound, Calculate the other bound, only using arithmetic operation
-
-Example:
-initialize arr bounds a =1 , b = 9
- for a given intervalBound1 = 3, or 6, or 7
-    process intervalBound2 = 4, or 6, or 8
-
-    ```
-    output:
-    ```
-    returns _stack = [ [1,3], [4,6], [7,8], [8,9] ]
-
-"""
-arr = [1, 2, 3, 4, 5, 6, 7, 8, 9]
-arr = [5, 4, 3, 2]
-#or
-#--test
-
-
-#first
-(first(arr, 3), 3)
-
-
-#----------
-#=UncommentMe
-local  addition = 0
-local count = 0
-while addition < b  # cruical #Check #unless function is event driven (called each time )
-
-    #for i = 1 :b
-    #count += 1
-    #println("count = ", count) uncommentMe
-    # if count % 2 == 0 #if #if even return 1
-    if addition ==0
-        count = addition
-    else
-        count += 1 #should be +=
-
-        #1: [1,3] + addition (1) = [4,_]
-        # 2: [4,6] + 1 = [7,_]
-        #3:[] #except last one : no addition
-
-        println("with addition =1 ")#, addition) #" with addition = 1"
-        #println("even, with addition = 0")
-        # elseif count % 2 != 0 # if odd
-        #     addition = 0
-        #     println("odd, with addition = 1")
-        # end
-        #count += 1 #uncommentMe
-    end
+    return stack
 end
+
 =#
 
 #---------- modifyInterval
@@ -176,37 +74,32 @@ end
 
 
 #---------
-global addition = 1
-global nextStart = nothing
+function extract_next_starts(stack::Vector{Vector{Int64}})
+    pts = Int64[]
+    addition = 1
 
-for i = 1:length(_stack)  # = b-1 #should be
+    # Stop at length(stack) - 1 so we don't increment past the final bound
+    for i in 1:(length(stack) - 1)
+        current_end = stack[i][2]
+        next_start = current_end + addition
+        push!(pts, next_start)
+    end
 
-    # addition = 1
-    #TODO: apply addition on the interval
-    println("last interval bound = ", _stack[1][2])
-    nextStart = _stack[i][2] + addition #3 ->4 , 6 ->7,
+    return pts
+end
 
-    #1: [1,3] + addition (1) = [4,_]
-    # 2: [4,6] + 1 = [7,_]
-    #3:[8,9] #except last one : no addition needed
+# Example with _stack = [[1, 3], [4, 6], [8, 9]] -> returns [4, 7]
 
-    println("with addition = 1")
-    println("nextStart = ", nextStart)
-    #either push to pts
-    push!(pts, nextStart)
+# 2 findfirst
+
+function step_diff(arr::Vector{Int64}, idx::Int64)
+    if 1 <= idx < length(arr)
+        return arr[idx + 1] - arr[idx]
+    end
+    return 0
 end
 
 
-#--------Done
-_stack
-# _stack[1][2] #not works as expected  #UncommentMe
-#---------
-
-#println("newBound index = ", newBound)
-
-
-
-#last added function
 #=
 [a b]
 arr = [1,2,3,4,5,6]
@@ -221,29 +114,29 @@ if idx <= length(arr) - 1
 end
 =#
 
-#=
-# idea: if I have some index
-""" calculates the distance of nearest neighbor
-note: assumes values ordered, in an Ascending order"""
-function findNext(arr::Array{Int64,1}, idx::Int64) #compiles
-    # a = findfirst(arr[idx])
-    # a = []
+#= idea: if I have some index
+    """ calculates the distance of nearest neighbor
+    note: assumes values ordered, in an Ascending order"""
+    function findNext(arr::Array{Int64,1}, idx::Int64) #compiles
+        # a = findfirst(arr[idx])
+        # a = []
 
-    index1 = 1
-    index2 = 1
-    ans = 0
-    if idx <= length(arr) - 1
+        index1 = 1
+        index2 = 1
+        ans = 0
+        if idx <= length(arr) - 1
 
-        index1 = findfirst( x -> x == arr[idx], arr) # 2
-        index2 = index1 + 1 # 3   # isn't this unethically wrong
-        ans = arr[index2] - arr[index1] #-1 # 8-4 = 4
-    end
+            index1 = findfirst( x -> x == arr[idx], arr) # 2
+            index2 = index1 + 1 # 3   # isn't this unethically wrong
+            ans = arr[index2] - arr[index1] #-1 # 8-4 = 4
+        end
 
-    return ans
-end # corrected return
+        return ans
+    end # corrected return
 
-=# # unCommentMe
+    =# # unCommentMe
 #end
+
 mainstack = []
 _mop = findNext([1, 4, 8], 1) # 3  = 4 -1
 _mop = findNext([1, 4, 8], 2) #4 = 8- 4
@@ -386,10 +279,10 @@ if i <= maxLength
     nextLowerbound = _mop + 1
     nextUpperbound = [1, 4, 8][i]
 end
+
+
 #special case: at the end final item
-
 #Calculate for the Iteration [requires: findNext(arr, i)]:
-
 #given a  as an InputArgument
 #simple iteration for i
 #i=1 #uncommentMe
@@ -430,6 +323,7 @@ _next = findNext([1, 4, 8], 3)
 if _next == 0
     return
 end #end condition
+
 #------- great now implement a function
 #input: count i, lowerboundValue, upperboundValue
 _last = copy(lastindex([1, 4, 8]))
@@ -437,6 +331,7 @@ newV = nothing
 if _next == 0
     return
 end
+
 #else
 if upperboundValue < _last  #lastindex([1, 4, 8])
     a = upperboundValue + 1  #1
@@ -468,8 +363,7 @@ upperboundValue = lowerboundValue + _next - 1 #3
 newV = collect(upperboundValue: upperboundValue + _next - 1) # [4,7]
 
 push!(lst, newV)
-#----
-# return newV
+#----return newV
 #given a = 1, b = 9
 # length(ar)
 lst = []
@@ -504,7 +398,6 @@ else #i=1
 end
 
 
-
 #-------- # checkpoint
 #Objectives: do stack ops - recursively
 _lst = copy(lst) # have a list of interval, waiting to be called by a function recursively
@@ -524,8 +417,10 @@ else
 end
 
 @assert 4 - 1 == 3
+
 # 4, 8 - 1 == 7 -> [4, 7] # what  a creativity # ERROR: 7 not a function
 # global a = nothing
+
 _stack = [[1,3],[4,7],[8,9]] # hard-coded _stack
 println("_stack[1][2] = ",_stack[1][2])
 
@@ -547,7 +442,7 @@ push!(_stack, ([1, 3]))
 push!(_stack, [4, 7])
 push!(_stack, [8, 9])
 
-#now what to do? #Main Objective: evaluate Mainarray content, at thise locations (positions)
+#Now what to do? #Main Objective: evaluate Mainarray content, at these locations (positions)
 ## new problem : each stack row(vector) has only 2 items
 #Ideal idea: if we pop 2  together it forms a Quartet (4) hence, can use compareQuartet
 
