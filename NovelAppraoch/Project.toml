@@ -1,0 +1,16 @@
+name = "NovelApproach"
+uuid = "7a4e8c12-9b3d-4f1a-8e2c-5d6f7a8b9c01"
+authors = ["NovelApproach Contributors"]
+version = "0.1.0"
+
+[deps]
+Statistics = "10745b16-79ce-11e8-11f9-7d13ad32a3b2"
+
+[compat]
+julia = "1.9"
+
+[extras]
+Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
+
+[targets]
+test = ["Test"]
